@@ -42,7 +42,6 @@ jobs:
           mkdir -p out
           make O=out ARCH=arm64 "${DEFCONFIG}"
 
-          # Bat cac nhom tinh nang pho bien cho NetHunter (module, mac80211, USB Wi-Fi, HID/configfs, BT)
           ./scripts/config --file out/.config \
             -e MODULES \
             -e MODULE_UNLOAD \
@@ -73,13 +72,12 @@ jobs:
             -e NET_NS
 
           make O=out ARCH=arm64 olddefconfig
+
       - name: Bien dich kernel (Image.gz-dtb) va modules
         working-directory: kernel
         run: |
-          
-         set -o pipefail
+          set -o pipefail
 
-          # Dong bo ten hang so bang tan cu (IEEE80211_BAND_*) sang NL80211_BAND_*
           find net/mac80211 drivers/net/wireless -type f \( -name "*.c" -o -name "*.h" \) -exec sed -i \
             -e 's/\bIEEE80211_BAND_2GHZ\b/NL80211_BAND_2GHZ/g' \
             -e 's/\bIEEE80211_BAND_5GHZ\b/NL80211_BAND_5GHZ/g' \
@@ -103,10 +101,12 @@ jobs:
 
           mkdir -p out/modules_stage
           make O=out ARCH=arm64 INSTALL_MOD_PATH=modules_stage modules_install
+
       - name: Dong goi AnyKernel3 zip
         run: |
           GH="https://github.com"
           git clone --depth=1 "${GH}/osm0sis/AnyKernel3.git" ak3
+          cp kernel/out/arch/arm64/boot/Image.gz-dtb ak3/
 
           sed -i 's/do.devicecheck=1/do.devicecheck=1/' ak3/anykernel.sh
           sed -i 's/device.name1=.*/device.name1=wayne/' ak3/anykernel.sh
