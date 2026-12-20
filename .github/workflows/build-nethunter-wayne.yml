@@ -50,7 +50,7 @@ jobs:
             exit 1
           fi
           mkdir -p out/modules_stage
-          make O=out ARCH=arm64 INSTALL_MOD_PATH=modules_stage modules_install
+          make O=out ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- INSTALL_MOD_PATH=modules_stage modules_install
 
       - name: Dong goi AnyKernel3 zip
         run: |
