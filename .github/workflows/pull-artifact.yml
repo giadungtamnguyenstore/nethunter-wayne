@@ -1,0 +1,56 @@
+name: Pull Artifact to Repo
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "release hoac commit"
+        required: true
+        default: "release"
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+
+    steps:
+      - name: Tai artifact tu luot build thanh cong gan nhat
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p artifact_out
+          RUN_ID=$(gh run list -R "${{ github.repository }}" -w "build-nethunter-wayne.yml" -s success -L 1 --json databaseId -q '.[0].databaseId')
+          if [ -z "${RUN_ID}" ]; then
+            echo "Khong tim thay luot build thanh cong nao."
+            exit 1
+          fi
+          echo "Dang tai artifact tu run ID: ${RUN_ID}"
+          gh run download "${RUN_ID}" -R "${{ github.repository }}" -n "NetHunter-wayne-lineage-18.1" -D artifact_out
+          ls -lh artifact_out
+
+      - name: Day len GitHub Releases
+        if: ${{ inputs.mode == 'release' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="nethunter-wayne-latest"
+          gh release view -R "${{ github.repository }}" "${TAG}" >/dev/null 2>&1 || gh release create "${TAG}" -R "${{ github.repository }}" --title "NetHunter Kernel wayne (LineageOS 18.1)" --notes "AnyKernel3 zip lay tu Artifact"
+          gh release upload "${TAG}" artifact_out/NetHunter-wayne-lineage-18.1.zip -R "${{ github.repository }}" --clobber
+
+      - name: Commit thang vao nhanh main
+        if: ${{ inputs.mode == 'commit' }}
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Luu file zip vao nhanh main
+        if: ${{ inputs.mode == 'commit' }}
+        run: |
+          cp artifact_out/NetHunter-wayne-lineage-18.1.zip ./
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@https://github.com"
+          git add NetHunter-wayne-lineage-18.1.zip
+          git commit -m "Them NetHunter-wayne-lineage-18.1.zip tu Artifact" || exit 0
+          git push origin main
