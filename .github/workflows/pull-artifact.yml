@@ -35,9 +35,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="nethunter-wayne-latest"
-          gh release view -R "${{ github.repository }}" "${TAG}" >/dev/null 2>&1 || gh release create "${TAG}" -R "${{ github.repository }}" --title "NetHunter Kernel wayne (LineageOS 18.1)" --notes "AnyKernel3 zip lay tu Artifact"
-          gh release upload "${TAG}" artifact_out/NetHunter-wayne-lineage-18.1.zip -R "${{ github.repository }}" --clobber
+          TAG="nethunter-wayne-$(date +%Y%m%d-%H%M%S)"
+          gh release create "${TAG}" artifact_out/NetHunter-wayne-lineage-18.1.zip -R "${{ github.repository }}" --title "NetHunter Kernel wayne (${TAG})" --notes "AnyKernel3 zip lay tu Artifact"
 
       - name: Commit thang vao nhanh main
         if: ${{ inputs.mode == 'commit' }}
